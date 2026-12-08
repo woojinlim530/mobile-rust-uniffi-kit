@@ -1,0 +1,4 @@
+module mobile_coreFFI {
+    header "mobile_coreFFI.h"
+    export *
+}

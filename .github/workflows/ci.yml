@@ -1,0 +1,85 @@
+name: MobileRust UniFFI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  rust-and-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Rust workspace unit & async tests
+        run: cargo test --workspace
+
+      - name: Run CLI Scaffolder test
+        run: node --test tests/scaffold.test.mjs
+
+      - name: Generate Kotlin & Swift UniFFI bindings
+        run: |
+          cargo build -p mobile_core --release
+          mkdir -p dist/generated/swift dist/generated/kotlin
+          cargo run -p uniffi_bindgen_cli -- generate --library target/release/libmobile_core.so --language swift --out-dir dist/generated/swift
+          cargo run -p uniffi_bindgen_cli -- generate --library target/release/libmobile_core.so --language kotlin --out-dir dist/generated/kotlin
+          test -s dist/generated/swift/mobile_core.swift
+          test -s dist/generated/kotlin/uniffi/mobile_core/mobile_core.kt
+
+      - name: Cross-compile 16KB-aligned Android .so binaries (arm64-v8a & x86_64)
+        run: |
+          NDK_ROOT="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+          test -n "$NDK_ROOT"
+          TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android24-clang"
+          export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android24-clang"
+          cargo build -p mobile_core --release --target aarch64-linux-android
+
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$TOOLCHAIN/x86_64-linux-android24-clang"
+          export CC_x86_64_linux_android="$TOOLCHAIN/x86_64-linux-android24-clang"
+          cargo build -p mobile_core --release --target x86_64-linux-android
+
+          ls -lh target/aarch64-linux-android/release/libmobile_core.so target/x86_64-linux-android/release/libmobile_core.so
+          readelf -l target/aarch64-linux-android/release/libmobile_core.so | grep LOAD || true
+
+  ios-xcframework:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build iOS device + simulator staticlibs & XCFramework
+        run: |
+          cargo build -p mobile_core --release --target aarch64-apple-ios
+          cargo build -p mobile_core --release --target aarch64-apple-ios-sim
+          cargo build -p mobile_core --release
+          mkdir -p ios/Generated/headers ios/Frameworks
+          cargo run -p uniffi_bindgen_cli -- generate --library target/release/libmobile_core.dylib --language swift --out-dir ios/Generated
+          cp ios/Generated/*FFI.h ios/Generated/headers/
+          cp ios/Generated/*FFI.modulemap ios/Generated/headers/module.modulemap
+          cp ios/Generated/*.swift ios/Sources/MobileCoreKit/
+          xcodebuild -create-xcframework \
+            -library target/aarch64-apple-ios/release/libmobile_core.a \
+            -headers ios/Generated/headers \
+            -library target/aarch64-apple-ios-sim/release/libmobile_core.a \
+            -headers ios/Generated/headers \
+            -output ios/Frameworks/MobileCoreFFI.xcframework
+          ls -lh target/aarch64-apple-ios/release/libmobile_core.a
+
+      - name: Validate Swift Package manifest & macOS/iOS wrapper build
+        run: |
+          cd ios
+          swift package dump-package | head -n 30

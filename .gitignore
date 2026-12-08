@@ -1,0 +1,13 @@
+target/
+dist/
+*.xcframework/
+*.so
+*.dylib
+*.dll
+*.a
+.DS_Store
+.gradle/
+build/
+.idea/
+pro/
+android/**/jniLibs/
