@@ -48,10 +48,10 @@ scripts/
 # 1. Run Rust unit + Tokio async integration tests
 cargo test --workspace
 
-# 2. Generate fresh Swift & Kotlin UniFFI bindings
-cargo build -p mobile_core --release
-cargo run -p uniffi_bindgen_cli -- generate --library target/release/libmobile_core.so --language swift --out-dir generated/swift
-cargo run -p uniffi_bindgen_cli -- generate --library target/release/libmobile_core.so --language kotlin --out-dir generated/kotlin
+# 2. Generate fresh Swift & Kotlin UniFFI bindings (unstripped debug host library keeps UniFFI metadata intact)
+cargo build -p mobile_core
+cargo run -p uniffi_bindgen_cli -- generate --library target/debug/libmobile_core.so --language swift --out-dir generated/swift
+cargo run -p uniffi_bindgen_cli -- generate --library target/debug/libmobile_core.so --language kotlin --out-dir generated/kotlin
 
 # 3. Cross-compile 16KB-aligned Android .so binaries (requires Android NDK)
 ./scripts/build_android.sh        # Linux/macOS

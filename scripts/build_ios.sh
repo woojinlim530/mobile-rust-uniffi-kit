@@ -12,9 +12,9 @@ cargo build -p mobile_core --release --target aarch64-apple-ios
 cargo build -p mobile_core --release --target aarch64-apple-ios-sim
 cargo build -p mobile_core --release --target x86_64-apple-ios
 
-echo "==> Building host dylib for UniFFI Swift bindgen"
-cargo build -p mobile_core --release
-HOST_LIB="target/release/libmobile_core.dylib"
+echo "==> Building unstripped host dylib for UniFFI Swift bindgen"
+cargo build -p mobile_core
+HOST_LIB="target/debug/libmobile_core.dylib"
 
 rm -rf ios/Generated ios/Frameworks/MobileCoreFFI.xcframework
 mkdir -p ios/Generated ios/Frameworks target/ios-sim-universal/release

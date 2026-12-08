@@ -48,9 +48,10 @@ for TARGET in "${!TARGETS[@]}"; do
 done
 
 echo "==> Generating Kotlin UniFFI bindings"
-cargo build -p mobile_core --release
-HOST_SO="target/release/libmobile_core.so"
-[ "$HOST_OS" = "darwin" ] && HOST_SO="target/release/libmobile_core.dylib"
+unset RUSTFLAGS
+cargo build -p mobile_core
+HOST_SO="target/debug/libmobile_core.so"
+[ "$HOST_OS" = "darwin" ] && HOST_SO="target/debug/libmobile_core.dylib"
 KOTLIN_OUT="android/mobilecore-android/src/main/kotlin"
 cargo run -p uniffi_bindgen_cli -- generate --library "$HOST_SO" --language kotlin --out-dir "$KOTLIN_OUT"
 

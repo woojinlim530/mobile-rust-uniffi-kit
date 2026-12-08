@@ -27,10 +27,10 @@ jobs:
 
       - name: Generate Kotlin & Swift UniFFI bindings
         run: |
-          cargo build -p mobile_core --release
+          cargo build -p mobile_core
           mkdir -p dist/generated/swift dist/generated/kotlin
-          cargo run -p uniffi_bindgen_cli -- generate --library target/release/libmobile_core.so --language swift --out-dir dist/generated/swift
-          cargo run -p uniffi_bindgen_cli -- generate --library target/release/libmobile_core.so --language kotlin --out-dir dist/generated/kotlin
+          cargo run -p uniffi_bindgen_cli -- generate --library target/debug/libmobile_core.so --language swift --out-dir dist/generated/swift
+          cargo run -p uniffi_bindgen_cli -- generate --library target/debug/libmobile_core.so --language kotlin --out-dir dist/generated/kotlin
           test -s dist/generated/swift/mobile_core.swift
           test -s dist/generated/kotlin/uniffi/mobile_core/mobile_core.kt
 
@@ -65,9 +65,9 @@ jobs:
         run: |
           cargo build -p mobile_core --release --target aarch64-apple-ios
           cargo build -p mobile_core --release --target aarch64-apple-ios-sim
-          cargo build -p mobile_core --release
+          cargo build -p mobile_core
           mkdir -p ios/Generated/headers ios/Frameworks
-          cargo run -p uniffi_bindgen_cli -- generate --library target/release/libmobile_core.dylib --language swift --out-dir ios/Generated
+          cargo run -p uniffi_bindgen_cli -- generate --library target/debug/libmobile_core.dylib --language swift --out-dir ios/Generated
           cp ios/Generated/*FFI.h ios/Generated/headers/
           cp ios/Generated/*FFI.modulemap ios/Generated/headers/module.modulemap
           cp ios/Generated/*.swift ios/Sources/MobileCoreKit/
